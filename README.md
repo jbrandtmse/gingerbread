@@ -4,7 +4,9 @@ A 3D gingerbread house you can walk around and explore in your browser. It's Chr
 
 ## Run it
 
-Download [`gingerbread-house.html`](gingerbread-house.html) and open it in a desktop browser. It is one self-contained file: nothing to install, and it works offline. It has been tested in Chrome.
+**[Play it in your browser](https://jbrandtmse.github.io/gingerbread/)**, best on a computer with a keyboard.
+
+Or download [`gingerbread-house.html`](gingerbread-house.html) and open it. It is one self-contained file: nothing to install, and it works offline. It has been tested in Chrome.
 
 | Key | Action |
 | --- | --- |
