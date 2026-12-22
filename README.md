@@ -31,3 +31,7 @@ This bundles `src/` into `gingerbread-house.html`. The models, textures, music a
 ## Credits
 
 Built with [three.js](https://threejs.org) (MIT, see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)). The carols are traditional tunes in the public domain.
+
+## License
+
+[MIT](LICENSE)
