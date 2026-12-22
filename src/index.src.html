@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Gingerbread House</title>
+<meta name="claude:search" content="A walkable 3D gingerbread house at Christmas. Use the arrow keys to explore the snowy yard, look in the windows, go through the front door and wander every candy-built room; press space to switch lamps, flush toilets, pet the dog and find ten hidden Christmas treasures. Cosy first-person exploration game with snow, a burning fire, a toy train and music.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0d1430;overflow:hidden;color:#fff6e4;font:17px/1.4 Georgia,"Times New Roman",serif;-webkit-user-select:none;user-select:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+.icing{font-family:"Snell Roundhand","Apple Chancery","Segoe Script","Brush Script MT",cursive;font-weight:700;color:#fffaf0;text-shadow:0 1px 0 #e6d6bd,0 2px 0 #cdb999,0 3px 0 #b39c79,0 6px 14px rgba(20,8,0,.65)}
+#title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:5vh 20px 5vh;text-align:center;transition:opacity 1.1s;background:linear-gradient(#0b1230b8,#0b123000 34%,#0b123000 58%,#1a0b04d0)}
+#title h1{margin:0;font-size:clamp(40px,7.2vw,104px);line-height:1.02}
+#go{all:unset;cursor:pointer;background:#c4141f;color:#fffaf0;padding:14px 34px;border-radius:999px;font-size:20px;box-shadow:inset 0 2px 0 #ff8b8b88,inset 0 -4px 0 #7d0a1188,0 8px 26px #0007;border:4px solid #fffaf0}
+#go:focus-visible{outline:3px solid #ffd873;outline-offset:3px}
+#title p{margin:14px auto 0;max-width:46ch;text-wrap:balance;text-shadow:0 2px 8px #000c}
+#load{position:fixed;inset:0;background:#0d1430;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;transition:opacity .9s;z-index:5;text-align:center;padding:20px}
+#load .icing{font-size:clamp(34px,5vw,64px)}
+#bar{width:min(340px,70vw);height:20px;border-radius:12px;background:#fffaf0;padding:3px}#bar i{display:block;height:100%;width:4%;border-radius:9px;background:repeating-linear-gradient(115deg,#c4141f 0 12px,#fff 12px 24px);transition:width .25s}
+.hud{position:fixed;pointer-events:none;transition:opacity .5s;opacity:0}
+#room{left:26px;top:18px;font-size:clamp(28px,3.2vw,46px)}
+#prompt{left:50%;bottom:7vh;transform:translateX(-50%);background:#2a1408e6;border:2px solid #fffaf0;border-radius:999px;padding:9px 20px 9px 10px;display:flex;gap:12px;align-items:center;font-size:18px;white-space:nowrap;box-shadow:0 6px 20px #0008}
+kbd{font:600 14px/1 Georgia,serif;background:#fffaf0;color:#3a1a0a;border-radius:8px;padding:8px 13px;box-shadow:inset 0 -3px 0 #d8c6a6}
+#found{right:24px;top:20px;display:flex;align-items:center;gap:10px;font-size:17px;text-shadow:0 2px 6px #000b}
+#found svg{width:30px;height:30px;filter:drop-shadow(0 2px 4px #0008)}
+#card{left:50%;top:15vh;transform:translateX(-50%);max-width:min(480px,88vw);background:#fff8ea;color:#3a1a0a;border:5px solid #c4141f;border-radius:20px;padding:16px 26px 18px;text-align:center;box-shadow:0 12px 40px #0009}
+#card b{display:block;font:700 30px/1.15 "Snell Roundhand","Apple Chancery","Segoe Script",cursive;color:#b0101a;margin-bottom:4px}
+#help{right:24px;bottom:20px;font-size:14px;text-align:right;text-shadow:0 1px 5px #000d;line-height:1.7}
+#help kbd{font-size:12px;padding:4px 8px;border-radius:6px}
+#pad{position:fixed;inset:auto 0 22px 0;display:none;justify-content:space-between;padding:0 18px;pointer-events:none}
+#pad div{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:56px 56px;gap:6px}
+#pad button{pointer-events:auto;border:2px solid #fffaf0;background:#2a1408a8;color:#fffaf0;border-radius:16px;font-size:22px;touch-action:none}
+#pad #act{width:92px;height:92px;border-radius:50%;background:#c4141fd8;align-self:end;font:700 17px Georgia,serif}
+@media (hover:none) and (pointer:coarse){#pad{display:flex}#help{display:none}#prompt{bottom:170px}}
+#err{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#0d1430;padding:30px;text-align:center;z-index:9}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="3D gingerbread house. Use the arrow keys to walk and the space bar to interact."></canvas>
+<div id="title"><div><h1 class="icing">The Gingerbread House</h1><p>It’s Christmas Eve and the family is home. Go on in.</p></div>
+<div><button id="go">Press any arrow key to begin</button><p>Arrow keys walk and turn. Space switches, flushes, pets and opens. Ten little Christmas secrets are hidden around the place.</p></div></div>
+<div class="hud icing" id="room"></div>
+<div class="hud" id="found"><svg viewBox="0 0 32 32"><path d="M16 2l4 9 10 1-7.500 6.500 2.300 10L16 23.500 7.200 28.500l2.300-10L2 12l10-1z" fill="#ffd34d" stroke="#fffaf0" stroke-width="2" stroke-linejoin="round"/></svg><span id="fc">0 of 10 secrets</span></div>
+<div class="hud" id="prompt"><kbd>Space</kbd><span id="pt"></span></div>
+<div class="hud" id="card"></div>
+<div class="hud" id="help"><kbd>↑</kbd> <kbd>↓</kbd> walk &nbsp; <kbd>←</kbd> <kbd>→</kbd> turn &nbsp; <kbd>Shift</kbd> hurry<br>drag or <kbd>R</kbd> <kbd>F</kbd> look up, down &nbsp; <kbd>M</kbd> music &nbsp; <kbd>H</kbd> hide help</div>
+<div id="pad"><div><i></i><button data-k="ArrowUp">▲</button><i></i><button data-k="ArrowLeft">◀</button><button data-k="ArrowDown">▼</button><button data-k="ArrowRight">▶</button></div><button id="act" data-k="Space">Use</button></div>
+<div id="load"><div class="icing">Baking the house…</div><div id="bar"><i></i></div><div id="lt">Mixing the dough</div></div>
+<div id="err"></div>
+<script>/*APP*/</script>
+</body>
+</html>

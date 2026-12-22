@@ -1,0 +1,7 @@
+{
+  "name": "gingerbread-house",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs", "watch": "node build.mjs --watch" },
+  "devDependencies": { "esbuild": "0.28.2", "three": "0.170.0" }
+}
