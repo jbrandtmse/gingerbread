@@ -32,17 +32,18 @@ kbd{font:600 14px/1 Georgia,serif;background:#fffaf0;color:#3a1a0a;border-radius
 #pad div{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:56px 56px;gap:6px}
 #pad button{pointer-events:auto;border:2px solid #fffaf0;background:#2a1408a8;color:#fffaf0;border-radius:16px;font-size:22px;touch-action:none}
 #pad #act{width:92px;height:92px;border-radius:50%;background:#c4141fd8;align-self:end;font:700 17px Georgia,serif}
-@media (hover:none) and (pointer:coarse){#pad{display:flex}#help{display:none}#prompt{bottom:170px}}
+.touch{display:none}#title~#pad{visibility:hidden}
+@media (hover:none) and (pointer:coarse){.keys{display:none}.touch{display:inline}#pad{display:flex}#help{display:none}#prompt{bottom:170px}}
 #err{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#0d1430;padding:30px;text-align:center;z-index:9}
 </style>
 </head>
 <body>
 <canvas id="c" tabindex="0" aria-label="3D gingerbread house. Use the arrow keys to walk and the space bar to interact."></canvas>
 <div id="title"><div><h1 class="icing">The Gingerbread House</h1><p>It’s Christmas Eve and the family is home. Go on in.</p></div>
-<div><button id="go">Press any arrow key to begin</button><p>Arrow keys walk and turn. Space switches, flushes, pets and opens. Ten little Christmas secrets are hidden around the place.</p></div></div>
+<div><button id="go"><span class="keys">Press any arrow key to begin</span><span class="touch">Tap to begin</span></button><p><span class="keys">Arrow keys walk and turn. Space switches, flushes, pets and opens.</span><span class="touch">The arrow buttons walk and turn, and dragging looks around. The red Use button switches, flushes, pets and opens.</span> Ten little Christmas secrets are hidden around the place.</p></div></div>
 <div class="hud icing" id="room"></div>
 <div class="hud" id="found"><svg viewBox="0 0 32 32"><path d="M16 2l4 9 10 1-7.500 6.500 2.300 10L16 23.500 7.200 28.500l2.300-10L2 12l10-1z" fill="#ffd34d" stroke="#fffaf0" stroke-width="2" stroke-linejoin="round"/></svg><span id="fc">0 of 10 secrets</span></div>
-<div class="hud" id="prompt"><kbd>Space</kbd><span id="pt"></span></div>
+<div class="hud" id="prompt"><kbd><span class="keys">Space</span><span class="touch">Use</span></kbd><span id="pt"></span></div>
 <div class="hud" id="card"></div>
 <div class="hud" id="help"><kbd>↑</kbd> <kbd>↓</kbd> walk &nbsp; <kbd>←</kbd> <kbd>→</kbd> turn &nbsp; <kbd>Shift</kbd> hurry<br>drag or <kbd>R</kbd> <kbd>F</kbd> look up, down &nbsp; <kbd>M</kbd> music &nbsp; <kbd>H</kbd> hide help</div>
 <div id="pad"><div><i></i><button data-k="ArrowUp">▲</button><i></i><button data-k="ArrowLeft">◀</button><button data-k="ArrowDown">▼</button><button data-k="ArrowRight">▶</button></div><button id="act" data-k="Space">Use</button></div>
