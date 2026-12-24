@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { quality, CFG, touch } from './device.js';
 import { LightRig, Post, U } from './core.js';
 import { bakeAll, buildMaterials, buildWalls, MAT } from './materials.js';
 import { Kit, V } from './kit.js';
@@ -10,9 +11,6 @@ import { Sound } from './audio.js';
 
 const $ = i => document.getElementById(i), Q = new URLSearchParams(location.search), DBG = Q.has('debug');
 const step = (p, t) => new Promise(r => { $('bar').firstChild.style.width = p + '%'; $('lt').textContent = t; setTimeout(r, 16); });
-const mobile = matchMedia('(hover:none) and (pointer:coarse)').matches;
-const quality = Q.get('q') || (mobile ? 'low' : 'high');
-const CFG = { high: { msaa: 4, ao: .6, sh: 3, dpr: 2 }, med: { msaa: 4, ao: .5, sh: 2, dpr: 1.25 }, low: { msaa: 2, ao: .4, sh: 1, dpr: 1 } }[quality];
 
 async function boot() {
   const canvas = $('c'); let renderer;
@@ -33,7 +31,7 @@ async function boot() {
   const post = new Post(renderer, CFG); W.post = post; const groups = W.kit.groups;
 
   /* sizing with adaptive resolution */
-  let scale = Math.min(devicePixelRatio, CFG.dpr) * (quality === 'high' ? .85 : 1); if (Q.has('s')) scale = +Q.get('s'); const maxScale = Math.min(devicePixelRatio, CFG.dpr);
+  let scale = Math.min(devicePixelRatio, CFG.dpr) * CFG.start; if (Q.has('s')) scale = +Q.get('s'); const maxScale = Math.min(devicePixelRatio, CFG.dpr);
   const resize = () => { const w = innerWidth, h = innerHeight; if (w < 2 || h < 2) return; renderer.setPixelRatio(scale); renderer.setSize(w, h, false); const s = renderer.getDrawingBufferSize(new THREE.Vector2()); post.size(s.x, s.y); cam.aspect = w / h; cam.fov = w < h ? 82 : 66; cam.updateProjectionMatrix(); if (W.snowU) W.snowU.px.value = s.y / (2 * Math.tan(cam.fov * Math.PI / 360)); W.pxh = s.y; }; addEventListener('resize', resize); resize();
 
   /* visibility */
@@ -70,15 +68,22 @@ async function boot() {
   const doors = dt => { const p = W.p; for (const d of W.doors) { const dist = Math.hypot(p.x - d.x, p.z - d.z), same = Math.abs(p.y - d.y) < 1.2, near = same && dist < (d.open ? 2.3 : d.ext ? 1.9 : 1.45); if (near && !d.open) { d.open = true; const side = d.o.ax === 'z' ? p.z > d.o.at : p.x < d.o.at; d.t = (side ? 1 : -1) * (d.ext ? 1.62 : 1.5); W.sfx('door', d.ext ? .8 : .45); if (d.o.id === 'front') W.sfx('bells', .6, .12); } else if (!near && d.open) { d.open = false; d.t = 0; W.sfx('doorclose', d.ext ? .55 : .3, .35); } const pa = d.a; d.a += ((d.t || 0) - d.a) * Math.min(1, dt * 4.2); if (Math.abs(d.a) < .004 && !d.open) d.a = 0; if (Math.abs(pa - d.a) > .0006) { d.g.rotation.y = d.base + d.a; rig.touch(d.x, d.y + 1, d.z); } } };
 
   /* first frame: everything visible so the moon shadow map is complete */
-  await step(88, 'Hanging the lights'); for (const g of Object.values(groups)) g.visible = true; rig.update(.016, 0, cam, new Set(), 'none'); cam.position.set(0, 1.4, 22); cam.lookAt(0, 4.5, 0); if (renderer.compileAsync) { try { await renderer.compileAsync(scene, cam); } catch { } } await step(96, 'Lighting the fire'); post.render(scene, cam); for (const n of ['ext', 'roof']) groups[n].traverse(o => { o.castShadow = false; }); W.moon.shadow.needsUpdate = false;
-  W.mirrors.forEach(m => { m.visible = false; });
+  await step(88, 'Hanging the lights'); for (const g of Object.values(groups)) g.visible = true; W.mirrors.forEach((m, i) => { m.visible = !i; }); rig.update(.016, 0, cam, new Set(), 'none'); cam.position.set(0, 1.4, 22); cam.lookAt(0, 4.5, 0); if (renderer.compileAsync) { try { await renderer.compileAsync(scene, cam); } catch { } } W.mirrors.forEach(m => { m.visible = false; });
+  { // hand the house to the graphics chip a room at a time, so a phone never gets it all in one frame
+    const all = Object.values(groups), due = [W.moon, ...rig.slots.map(s => s.l)].map(l => [l.shadow, l.shadow.needsUpdate]); due.forEach(([s]) => { s.needsUpdate = false; });
+    for (let i = 0; i < all.length; i++) { all.forEach((g, j) => { g.visible = i === j; }); post.render(scene, cam); await step(88 + 8 * (i + 1) / all.length, 'Hanging the lights'); }
+    all.forEach(g => { g.visible = true; }); due.forEach(([s, n]) => { s.needsUpdate = n; });
+  }
+  await step(97, 'Lighting the fire'); post.render(scene, cam); for (const n of ['ext', 'roof']) groups[n].traverse(o => { o.castShadow = false; }); W.moon.shadow.needsUpdate = false;
+  const mirrorsFor = r => { for (const m of W.mirrors) { const on = m.userData.room === r; if (m.visible && !on) m.getRenderTarget().dispose(); m.visible = on; } }; mirrorsFor(null); // a mirror only holds memory while you are in its room
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); W.pause = true; const n = $('err'); n.innerHTML = ''; const b = document.createElement('button'); b.id = 'again'; b.textContent = 'Back to the house'; b.onclick = () => location.reload(); n.append('The house nodded off while you were away.', b); n.style.display = 'flex'; });
 
   let last = performance.now(), slow = 0, fast = 0, nx = 0, expo = 1.15; const frame = now => { requestAnimationFrame(frame); if (W.pause) return; const raw = (now - last) / 1000; last = now; const dt = Math.min(raw, .05); W.t += dt; W.tick(dt, raw); };
   W.tick = (dt, raw = dt) => {
     const t = U.uTime.value = W.t, p = W.p; const r = W.roomNow = roomAt(p.x, p.z, p.y); if (started || DBG) move(dt); else { const a = Math.sin(t * .13) * .16; cam.position.set(Math.sin(a) * 25, 1.75 + Math.sin(t * .1) * .3, Math.cos(a) * 21.5 + .5); cam.lookAt(0, 5.0, 0); }
     if (started && t - tStart < 1.4) { const q = 1 - (t - tStart) / 1.4, e = q * q * (3 - 2 * q); cam.position.y += e * .5; cam.rotation.x += e * .12; }
     doors(dt); visibility(); rig.update(dt, t, cam, vis, r); for (const f of W.updates) f(t, dt, vis, r); W.snowU.cam.value.copy(cam.position);
-    for (const m of W.mirrors) m.visible = m.userData.room === r; W.avatar && (W.avatar.position.set(p.x, eyeY, p.z), W.avatar.rotation.y = p.yaw + Math.PI);
+    mirrorsFor(r); W.avatar && (W.avatar.position.set(p.x, eyeY, p.z), W.avatar.rotation.y = p.yaw + Math.PI);
     if (started || DBG) { sel = choose(); const s = sel ? (typeof sel.label === 'function' ? sel.label() : sel.label) : ''; if (s !== W.lastP) { W.lastP = s; if (s) $('pt').textContent = s; $('prompt').style.opacity = s ? 1 : 0; } const zn = r || (p.z < -6.4 ? 'The Back Yard' : p.z > 6.4 ? 'The Front Yard' : 'The Side Yard'); if (zn !== lastRoom) { lastRoom = zn; const n = $('room'); n.textContent = r ? ROOMS[r].n : zn; n.style.opacity = 1; clearTimeout(W.rt); W.rt = setTimeout(() => { n.style.opacity = 0; }, 3600); } if (cardT > 0 && (cardT -= dt) <= 0) $('card').style.opacity = 0; }
     snd.update(dt, r, vis); expo += ((r ? 1.0 : 1.22) - expo) * Math.min(1, dt * 2.5); post.mOut.uniforms.exp.value = expo * (W.exp ?? 1); post.mOut.uniforms.warm.value = r ? 1 : .2; renderer.info.reset(); post.render(scene, cam);
     if (!Q.has('s') && document.visibilityState === 'visible') { nx += raw; if (raw > 1 / 48) slow++; else if (raw < 1 / 57) fast++; if (nx > 2) { const tot = slow + fast; if (slow > tot * .55 && scale > .5) { scale = Math.max(.5, scale * .84); resize(); W.capped = (W.capped || 0) + 1; } else if (slow < tot * .04 && scale < maxScale && (W.capped || 0) < 2) { scale = Math.min(maxScale, scale * 1.1); resize(); } nx = slow = fast = 0; } }

@@ -1,6 +1,7 @@
 // GPU-baked procedural textures and the shared material library.
 import * as THREE from 'three';
 import { patch, U } from './core.js';
+import { SIZE } from './device.js';
 
 const LIB = /* glsl */`
 precision highp float; varying vec2 v;
@@ -55,7 +56,7 @@ export function bakeAll(renderer) {
   rnd = renderer;
   const sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
   q.frustumCulled = false; sc.add(q);
-  const N = 1024, aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const N = SIZE.bake, aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   for (const [n, [hf, kf, bump]] of Object.entries(R)) {
     TEX[n] = [0, 1].map(isN => {
       const rt = new THREE.WebGLRenderTarget(N, N, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: aniso, colorSpace: isN ? THREE.NoColorSpace : THREE.SRGBColorSpace });
@@ -69,10 +70,10 @@ export function bakeAll(renderer) {
   renderer.setRenderTarget(null);
 }
 
-export function ctex(w, h, draw, rep = true) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); draw(g, w, h);
+export function ctex(w, h, draw, rep = true, live = false) {
+  const c = document.createElement('canvas'), q = Math.min(1, SIZE.canvas / Math.max(w, h)); c.width = Math.round(w * q); c.height = Math.round(h * q); const g = c.getContext('2d'); if (q < 1) g.scale(c.width / w, c.height / h); draw(g, w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-  if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.userData = { g, c }; return t;
+  if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.userData = { g, c }; if (!live) t.onUpdate = () => { c.width = c.height = 0; t.onUpdate = null; }; return t; // the picture lives on the GPU from here
 }
 const D = (m, d) => { m.defines = { ...m.defines, ...d }; return m; };
 export function std(n, o = {}, tile = 1, d) {

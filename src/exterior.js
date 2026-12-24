@@ -1,5 +1,6 @@
 // Everything outdoors: roof, porch, yard, fence, doghouse, sky, snowfall.
 import * as THREE from 'three';
+import { SIZE, LITE } from './device.js';
 import { G, V, rnd, pick, MAT, reseed } from './kit.js';
 import { U } from './core.js';
 import { ctex } from './materials.js';
@@ -21,13 +22,13 @@ const GABLES = [{ x: 0, zf: 6.2, w: 2.55, yb: 6.45, s: 1.24 }, { x: -4.9, zf: 4.
 for (const g of GABLES) g.yr = g.yb + g.w * g.s;
 const hidden = (x, y, z, m = 0) => GABLES.some(g => z < g.zf + .32 && Math.abs(x - g.x) < g.w + .3 && y < g.yr - g.s * Math.abs(x - g.x) + .02 - m);
 
-const shSh = (() => { const mk = (w, h, t, b) => { const s = new THREE.Shape(); s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(w / 2, -h + w * .5); s.absarc(0, -h + w * .5, w / 2, 0, -Math.PI, true); s.lineTo(-w / 2, 0); return G.ext(s, t, { b, seg: 1, cs: 6 }); }; let a, c; return () => [a ??= mk(1, 1.25, .1, .03), c ??= mk(.8, 1.12, .1, .045)]; })();
+const shSh = (() => { const mk = (w, h, t, b) => { const s = new THREE.Shape(); s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(w / 2, -h + w * .5); s.absarc(0, -h + w * .5, w / 2, 0, -Math.PI, true); s.lineTo(-w / 2, 0); return G.ext(s, t, { b, seg: 1, cs: LITE ? 3 : 6 }); }; let a, c; return () => [a ??= mk(1, 1.25, .1, .03), c ??= mk(.8, 1.12, .1, .045)]; })();
 function shingles(k, wid, len, o = {}) { // local: x along ridge, z down slope, y normal
   const { sw = .4, rh = .4, skip, cols = [0xb77a4c, 0xa56a3e, 0xc48a5a, 0x97592f] } = o; const [A, B] = shSh(), rows = Math.ceil(len / rh), n = Math.ceil(wid / sw);
   for (let r = 0; r < rows; r++) for (let i = 0; i <= n; i++) { const x = -wid / 2 + (i + (r % 2 ? .5 : 0)) * sw, z = r * rh; if (x > wid / 2 + .02 || skip?.(x, z + rh * .6)) continue; const t = .075 + rnd(.02); k.add(A, 'icing', { x, y: .02, z, rx: -Math.PI / 2 - t, s: [sw * .985, rh * 1.18, .3], c: 0xfff8f0 }); k.add(B, 'ginger', { x, y: .047, z: z - .002, rx: -Math.PI / 2 - t, s: [sw * .99, rh * 1.18, .3], c: pick(cols), us: .6 }); }
 }
 function snowSheet(k, wid, len, o = {}) { // melted-looking snow layer
-  const { nx = Math.round(wid * 7), nz = Math.round(len * 7), cover = .45, h = .2, seed = 0, skip } = o; const g = new THREE.PlaneGeometry(wid, len, nx, nz).rotateX(-Math.PI / 2).translate(0, 0, len / 2), p = g.attributes.position.array, u = g.attributes.uv.array;
+  const { nx = Math.round(wid * (LITE ? 4 : 7)), nz = Math.round(len * (LITE ? 4 : 7)), cover = .45, h = .2, seed = 0, skip } = o; const g = new THREE.PlaneGeometry(wid, len, nx, nz).rotateX(-Math.PI / 2).translate(0, 0, len / 2), p = g.attributes.position.array, u = g.attributes.uv.array;
   for (let i = 0; i < p.length; i += 3) { const x = p[i], z = p[i + 2]; const lobe = noise(x * 1.5 + seed, 3.3) * .55 + noise(x * .5 + seed, 9.1) * .8; const lim = len * cover * (.55 + lobe * .7); let t = sm(.5, -.12, z - lim); const pt = noise(x * .75 + seed * 3, z * .75 + seed) + noise(x * 2.1, z * 2.1 + seed) * .3; t = Math.max(t, sm(.86, 1.02, pt) * .8); const end = sm(0, .16, wid / 2 - Math.abs(x)); p[i + 1] = -.09 + t * end * (h * (.8 + noise(x * 2, z * 2) * .5) + .15); if (skip?.(x, z)) p[i + 1] = -.3; u[i / 3 * 2] = x; u[i / 3 * 2 + 1] = z; }
   const ix = g.index.array, keep = []; for (let i = 0; i < ix.length; i += 3) if (Math.max(p[ix[i] * 3 + 1], p[ix[i + 1] * 3 + 1], p[ix[i + 2] * 3 + 1]) > -.05) keep.push(ix[i], ix[i + 1], ix[i + 2]); g.setIndex(keep); g.computeVertexNormals(); k.add(g, 'snowcap');
 }
@@ -195,7 +196,7 @@ function sky(W) {
         float m = dot(v, md); float disc = smoothstep(.99930, .99944, m); vec3 a = normalize(cross(md, vec3(0,1,0))), b = cross(a, md); vec2 mu = vec2(dot(v, a), dot(v, b)) / .036; float cr = f(vec3(mu * 2.2, 3.)) ; vec3 moon = vec3(1.9, 1.85, 1.68) * (.62 + .55 * smoothstep(.3, .62, cr)); c = mix(c, moon, disc); c += vec3(.55, .62, .85) * (pow(max(m, 0.), 900.) * .55 + pow(max(m, 0.), 60.) * .16 + pow(max(m, 0.), 8.) * .05);
         float cl = smoothstep(.5, .82, f(vec3(v.xz / (v.y + .16) * 1.5 + uTime * .006, 1.7))) * smoothstep(.02, .22, v.y); c = mix(c, vec3(.13, .15, .26) + vec3(.4, .42, .5) * pow(max(m, 0.), 14.), cl * .72); gl_FragColor = vec4(c, 1.); }` });
   const s = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 24), m); s.frustumCulled = false; s.renderOrder = -10; scene.add(s); scene.fog = new THREE.FogExp2(0x343556, .0155);
-  const moon = new THREE.DirectionalLight(0xa9c0ff, 1.35); moon.position.copy(md).multiplyScalar(60); moon.target.position.set(0, 0, 2); moon.castShadow = true; const c = moon.shadow.camera; c.left = -26; c.right = 26; c.top = 24; c.bottom = -20; c.near = 10; c.far = 110; moon.shadow.mapSize.set(4096, 4096); moon.shadow.bias = -.0006; moon.shadow.normalBias = .03; moon.shadow.radius = 2.5; moon.shadow.autoUpdate = false; moon.shadow.needsUpdate = true; scene.add(moon, moon.target); W.moon = moon;
+  const moon = new THREE.DirectionalLight(0xa9c0ff, 1.35); moon.position.copy(md).multiplyScalar(60); moon.target.position.set(0, 0, 2); moon.castShadow = true; const c = moon.shadow.camera; c.left = -26; c.right = 26; c.top = 24; c.bottom = -20; c.near = 10; c.far = 110; moon.shadow.mapSize.set(SIZE.moon, SIZE.moon); moon.shadow.bias = -.0006; moon.shadow.normalBias = .03; moon.shadow.radius = 2.5; moon.shadow.autoUpdate = false; moon.shadow.needsUpdate = true; scene.add(moon, moon.target); W.moon = moon;
   /* snowfall */
   const N = 15000, a = new Float32Array(N * 4); for (let i = 0; i < a.length; i++) a[i] = Math.random(); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); g.setAttribute('s', new THREE.BufferAttribute(a, 4)); const u = W.snowU = { uTime: U.uTime, uGI: U.uGI, uGIr: U.uGIr, px: { value: 800 }, cam: { value: V() } };
   const sm2 = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: u, vertexShader: `attribute vec4 s; uniform float uTime, px; uniform vec3 cam; uniform sampler2D uGI; uniform vec4 uGIr; varying vec4 c;

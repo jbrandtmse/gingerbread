@@ -92,7 +92,7 @@ export function bakePhotos(renderer, env) {
     const key = new THREE.DirectionalLight(0xfff0dc, 2.3); key.position.set(-1.6, 2.6, 3); sc.add(key); const rim = new THREE.DirectionalLight(0xcfe0ff, .9); rim.position.set(2.5, 2, -.6); sc.add(rim);
     const rw = p.a >= 1 ? 640 : 512, rt = new THREE.WebGLRenderTarget(rw, Math.round(rw / p.a), { samples: 4, colorSpace: THREE.SRGBColorSpace, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 8 });
     renderer.setRenderTarget(rt); renderer.setClearColor(0x888888, 1); renderer.clear(); renderer.render(sc, cam);
-    PHOTO[n] = { tex: rt.texture, a: p.a, sepia: p.sepia }; sc.traverse(o => o.geometry?.dispose());
+    renderer.setRenderTarget(null); { const gl = renderer.getContext(), q = renderer.properties.get(rt); for (const b of [q.__webglColorRenderbuffer, q.__webglDepthRenderbuffer, q.__webglDepthbuffer].flat()) if (b) gl.deleteRenderbuffer(b); } PHOTO[n] = { tex: rt.texture, a: p.a, sepia: p.sepia }; sc.traverse(o => o.geometry?.dispose());
   }
   renderer.setRenderTarget(null); U.uGIon.value = 1; U.uLN.value = ln;
 }

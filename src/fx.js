@@ -1,5 +1,6 @@
 // Living effects: fire, candle flames, steam, bubbling liquids, water, mirrors, train.
 import * as THREE from 'three';
+import { SIZE, LITE } from './device.js';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { U, patch } from './core.js';
 import { G, V, rnd, pick, MAT } from './kit.js';
@@ -29,7 +30,7 @@ export function fxMaterials(W) {
 export const flame = (k, x, y, z, s = 1) => { const g = flameG; k.add(g, 'flame', { x, y, z, s: [s, s, s], keep: 1, g: (a, b) => { const t = b / .075; return t < .15 ? [.5, .55, 1.6] : [4.2 - t * 1.2, 2.3 - t * 1.0, .55 - t * .35]; } }); fixUV(k, 'flame', g, t => t); };
 const flameG = G.lathe([[0, 0], [.008, .008], [.012, .022], [.009, .045], [.004, .064], [0, .075]], 9);
 // give flames phase/height in uv
-const fixUV = (k, m, g) => { const p = k.cur.get(MAT[m]).parts.at(-1), n = g.attributes.position.count, a = g.attributes.position.array, ph = rnd(); for (let i = 0; i < n; i++) { p.T[i * 2] = ph; p.T[i * 2 + 1] = Math.min(1, a[i * 3 + 1] / .075); } };
+const fixUV = (k, m, g) => { const p = k.cur.get(MAT[m]).vb.at(-1), n = g.attributes.position.count, v0 = p.n - n, a = g.attributes.position.array, ph = rnd(); for (let i = 0; i < n; i++) { p.T[(v0 + i) * 2] = ph; p.T[(v0 + i) * 2 + 1] = Math.min(1, a[i * 3 + 1] / .075); } };
 export const gasRing = (k, y, r) => { for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; k.add(flameG, 'flame', { x: Math.cos(a) * r, y, z: Math.sin(a) * r, s: [.8, .42, .8], keep: 1, g: (p, b) => b / .075 > .7 ? [.5, .5, 1.6] : [.12, .35, 2.6] }); fixUV(k, 'flame', flameG); } };
 export const candle = (k, x, y, z, h = .16, r = .02, o = {}) => { k.cyl(r, r * 1.04, h, o.m || 'icing', x, y, z, { c: o.c ?? 0xfff4e0, seg: 12 }); k.cyl(.0018, .0018, .014, 'matte', x, y + h, z, { c: 0x201008, seg: 4 }); flame(k, x, y + h + .008, z, o.s || 1); };
 
@@ -70,7 +71,7 @@ export function bubbles(W, list, mat, rooms, on = () => 1) { const im = new THRE
 /* planar mirror, live only while you share its room */
 export function mirror(W, room, w, h, round = false) {
   const g = round ? new THREE.CircleGeometry(w / 2, 48) : new THREE.PlaneGeometry(w, h); if (round) g.scale(1, h / w, 1);
-  const m = new Reflector(g, { textureWidth: 1024, textureHeight: Math.round(1024 * Math.min(1.5, Math.max(.6, innerHeight / innerWidth))), multisample: 4, shader: { name: 'mir', uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null } }, vertexShader: 'uniform mat4 textureMatrix; varying vec4 u; varying vec2 v; void main(){ v = uv; u = textureMatrix * vec4(position, 1.); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform sampler2D tDiffuse; varying vec4 u; varying vec2 v; void main(){ vec3 c = texture2DProj(tDiffuse, u).rgb * vec3(.93, .95, .94); gl_FragColor = vec4(c + .006, 1.); }' } });
+  const m = new Reflector(g, { textureWidth: SIZE.mirror, textureHeight: Math.round(SIZE.mirror * Math.min(1.5, Math.max(.6, innerHeight / innerWidth))), multisample: LITE ? 2 : 4, shader: { name: 'mir', uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null } }, vertexShader: 'uniform mat4 textureMatrix; varying vec4 u; varying vec2 v; void main(){ v = uv; u = textureMatrix * vec4(position, 1.); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform sampler2D tDiffuse; varying vec4 u; varying vec2 v; void main(){ vec3 c = texture2DProj(tDiffuse, u).rgb * vec3(.93, .95, .94); gl_FragColor = vec4(c + .006, 1.); }' } });
   m.camera.layers.enable(1); m.userData.room = room; m.position.z = .002; W.mirrors.push(m); const back = new THREE.Mesh(g, Object.assign(new THREE.MeshStandardMaterial({ color: 0xc8d4da, roughness: .06, metalness: .9 }))); const grp = new THREE.Group(); grp.add(back, m); return grp;
 }
 

@@ -1,5 +1,6 @@
 // Reusable edible decorations.
 import * as THREE from 'three';
+import { LITE } from './device.js';
 import { G, V, rnd, pick } from './kit.js';
 
 export const CANDY = [0xe0202c, 0x1f9a4c, 0xf6b21b, 0xf06aa0, 0x2f86d6, 0x8a4fc0, 0xff7a1f, 0xfff4e6];
@@ -15,13 +16,13 @@ export const ring = (r, n = 24, y = 0, ax = 'y') => Array.from({ length: n }, (_
 // sprig needles along a curve
 export function needleGeo(cv, len, o = {}) {
   const { dens = 330, r = .085, w = .0055, dark = 0x1d4a26, light = 0x4f8a45, tip = 0, lean = .55, base = .004 } = o;
-  const n = Math.round(len * dens), Pn = [], N = [], T = [], C = [], I = []; const a = new THREE.Color(dark), b = new THREE.Color(light), wh = new THREE.Color(0xf4f8fb);
+  const n = Math.round(len * dens * (LITE ? .45 : 1)), Pn = [], N = [], T = [], C = [], I = []; const a = new THREE.Color(dark), b = new THREE.Color(light), wh = new THREE.Color(0xf4f8fb);
   const t0 = V(), side = V(), up = V(), d = V(), q = V(), c = new THREE.Color();
   for (let i = 0; i < n; i++) {
     const u = (i + rnd()) / n, p = cv.getPointAt(Math.min(u, 1)); cv.getTangentAt(Math.min(u, 1), t0);
     side.set(t0.y, -t0.x, .01).normalize(); if (side.lengthSq() < .01) side.set(1, 0, 0); up.crossVectors(t0, side).normalize(); side.crossVectors(up, t0).normalize();
     const an = rnd(6.2832); d.copy(side).multiplyScalar(Math.cos(an)).addScaledVector(up, Math.sin(an)).addScaledVector(t0, lean + rnd(.35)).normalize();
-    const l = r * rnd(.65, 1.15) * (o.taper ? o.taper(u) : 1); q.crossVectors(d, V(rnd() - .5, rnd() - .5, rnd() - .5)).normalize().multiplyScalar(w);
+    const l = r * rnd(.65, 1.15) * (o.taper ? o.taper(u) : 1); q.crossVectors(d, V(rnd() - .5, rnd() - .5, rnd() - .5)).normalize().multiplyScalar(LITE ? w * 1.8 : w);
     const k = Pn.length / 3; p.addScaledVector(d, base); const e = p.clone().addScaledVector(d, l), nn = V().crossVectors(d, q).normalize(); if (nn.y < 0) nn.negate(); nn.lerp(d, .35).normalize();
     Pn.push(p.x - q.x, p.y - q.y, p.z - q.z, p.x + q.x, p.y + q.y, p.z + q.z, e.x + q.x * .3, e.y + q.y * .3, e.z + q.z * .3, e.x - q.x * .3, e.y - q.y * .3, e.z - q.z * .3);
     for (let j = 0; j < 4; j++) { N.push(nn.x, nn.y, nn.z); T.push(0, 0); }

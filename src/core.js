@@ -1,6 +1,7 @@
 // Rendering core: shader patches, light system with room masks, 2-D diffusion GI,
 // shadow-light pool, and the HDR post pipeline (SSAO, bloom, tone mapping).
 import * as THREE from 'three';
+import { SIZE } from './device.js';
 
 export const LN = 40;
 const v4s = () => Array.from({ length: LN }, () => new THREE.Vector4());
@@ -221,7 +222,7 @@ export class LightRig {
     this.list = []; this.gi = new GISolver(); this.dirty = [true, true]; this.left = [0, 0]; this.slots = [];
     for (let i = 0; i < nShadow; i++) {
       const l = new THREE.PointLight(0xffffff, 0, 14, 2);
-      l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.radius = 3.2; l.shadow.bias = -0.004; l.shadow.normalBias = 0.02;
+      l.castShadow = true; l.shadow.mapSize.set(SIZE.lamp, SIZE.lamp); l.shadow.radius = 3.2; l.shadow.bias = -0.004; l.shadow.normalBias = 0.02;
       l.shadow.camera.near = .12; l.shadow.camera.far = 14; l.shadow.autoUpdate = false; l.position.set(0, -50, 0);
       scene.add(l); this.slots.push({ l, src: null });
     }
